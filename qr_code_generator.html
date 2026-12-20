@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>สร้าง QR Code ทันที</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    body {
+      font-family: 'Noto Sans Thai', 'Inter', sans-serif;
+    }
+    /* จัดให้อยู่กึ่งกลางและรองรับการเรนเดอร์ของ qrcode.js */
+    #qrcode img,
+    #qrcode canvas {
+      display: block;
+      margin: 0 auto;
+      border-radius: 12px;
+      max-width: 100%;
+      height: auto !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4 sm:p-6">
+  <div class="w-full max-w-2xl bg-slate-900/90 border border-slate-800 rounded-3xl shadow-2xl p-6 sm:p-8 space-y-6">
+    <!-- ส่วนหัว -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">สร้าง QR Code ทันที</h1>
+        <p class="text-sm text-slate-400 mt-1">พิมพ์ข้อความหรือวางลิงก์ ระบบจะแปลงเป็น QR Code ให้ทันที</p>
+      </div>
+      <span class="inline-flex items-center gap-2 self-start sm:self-auto px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        พร้อมใช้งาน
+      </span>
+    </div>
+
+    <!-- เนื้อหาหลัก -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+      <!-- ฝั่งกรอกข้อมูล -->
+      <div class="space-y-4">
+        <div>
+          <label for="qrInput" class="block text-sm font-medium text-slate-200 mb-2">
+            ข้อความหรือลิงก์
+          </label>
+          <textarea
+            id="qrInput"
+            rows="5"
+            placeholder="เช่น https://example.com หรือข้อความที่ต้องการ..."
+            class="w-full rounded-2xl bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 outline-none p-4 text-sm text-white placeholder-slate-500 transition resize-none"
+          >https://google.com</textarea>
+        </div>
+
+        <!-- ตัวเลือกสีและขนาดแบบย่อ -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3">
+            <label for="fgColor" class="block text-xs text-slate-400 mb-1.5">สี QR Code</label>
+            <div class="flex items-center gap-2">
+              <input id="fgColor" type="color" value="#0f172a" class="w-8 h-8 rounded-lg bg-transparent border-0 cursor-pointer" />
+              <span id="fgColorLabel" class="text-xs font-mono text-slate-300">#0f172a</span>
+            </div>
+          </div>
+
+          <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3">
+            <label for="sizeSelect" class="block text-xs text-slate-400 mb-1.5">ขนาด</label>
+            <select id="sizeSelect" class="w-full bg-slate-900 text-slate-100 text-sm rounded-xl border border-slate-700 px-2.5 py-1.5 outline-none focus:border-indigo-500">
+              <option value="200">200 px</option>
+              <option value="256" selected>256 px</option>
+              <option value="320">320 px</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- ปุ่มควบคุม -->
+        <div class="flex flex-wrap gap-2.5">
+          <button
+            id="clearBtn"
+            type="button"
+            class="px-4 py-2.5 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 transition cursor-pointer"
+          >
+            ล้างข้อความ
+          </button>
+          <button
+            id="copyBtn"
+            type="button"
+            class="px-4 py-2.5 rounded-xl text-sm font-medium bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 transition cursor-pointer"
+          >
+            คัดลอกข้อความ
+          </button>
+        </div>
+
+        <!-- กล่องแจ้งเตือนสถานะ -->
+        <div id="statusBox" class="hidden text-xs rounded-xl px-3.5 py-2.5 border"></div>
+      </div>
+
+      <!-- ฝั่งแสดงผล QR Code -->
+      <div class="bg-slate-950/80 border border-slate-800 rounded-3xl p-5 flex flex-col items-center justify-center space-y-4 min-h-[300px]">
+        <div id="qrcode" class="bg-white p-3 rounded-2xl shadow-inner flex items-center justify-center"></div>
+        <p id="emptyHint" class="hidden text-sm text-slate-500 text-center">
+          ยังไม่มีข้อความ กรอกข้อความด้านซ้ายเพื่อสร้าง QR Code
+        </p>
+
+        <button
+          id="downloadBtn"
+          type="button"
+          class="w-full py-3 px-4 rounded-2xl text-sm font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition shadow-lg shadow-emerald-500/20 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+        >
+          ดาวน์โหลด PNG
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // อ้างอิงองค์ประกอบบนหน้าเว็บ
+    const qrInput = document.getElementById('qrInput');
+    const fgColor = document.getElementById('fgColor');
+    const fgColorLabel = document.getElementById('fgColorLabel');
+    const sizeSelect = document.getElementById('sizeSelect');
+    const qrcodeContainer = document.getElementById('qrcode');
+    const emptyHint = document.getElementById('emptyHint');
+    const clearBtn = document.getElementById('clearBtn');
+    const copyBtn = document.getElementById('copyBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const statusBox = document.getElementById('statusBox');
+
+    let statusTimer = null;
+
+    /**
+     * แสดงข้อความแจ้งเตือนชั่วคราวแทน alert()
+     */
+    function showStatus(message, type = 'info') {
+      clearTimeout(statusTimer);
+      statusBox.textContent = message;
+      statusBox.classList.remove('hidden', 'bg-emerald-500/10', 'text-emerald-300', 'border-emerald-500/30', 'bg-amber-500/10', 'text-amber-300', 'border-amber-500/30');
+
+      if (type === 'success') {
+        statusBox.classList.add('bg-emerald-500/10', 'text-emerald-300', 'border-emerald-500/30');
+      } else {
+        statusBox.classList.add('bg-amber-500/10', 'text-amber-300', 'border-amber-500/30');
+      }
+
+      statusTimer = setTimeout(() => {
+        statusBox.classList.add('hidden');
+      }, 2200);
+    }
+
+    /**
+     * สร้างหรืออัปเดต QR Code จากข้อความปัจจุบัน
+     */
+    function renderQRCode() {
+      const text = qrInput.value.trim();
+      const size = parseInt(sizeSelect.value, 10) || 256;
+      const colorDark = fgColor.value || '#0f172a';
+      fgColorLabel.textContent = colorDark;
+
+      // ล้าง QR Code เดิมก่อนสร้างใหม่
+      qrcodeContainer.innerHTML = '';
+
+      if (!text) {
+        qrcodeContainer.classList.add('hidden');
+        emptyHint.classList.remove('hidden');
+        downloadBtn.disabled = true;
+        return;
+      }
+
+      qrcodeContainer.classList.remove('hidden');
+      emptyHint.classList.add('hidden');
+      downloadBtn.disabled = false;
+
+      try {
+        new QRCode(qrcodeContainer, {
+          text,
+          width: size,
+          height: size,
+          colorDark,
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      } catch (err) {
+        showStatus('ไม่สามารถสร้าง QR Code ได้ ลองลดความยาวข้อความดู', 'warn');
+        downloadBtn.disabled = true;
+      }
+    }
+
+    /**
+     * ดาวน์โหลดรูป QR Code เป็นไฟล์ PNG
+     */
+    function downloadQRCode() {
+      const canvas = qrcodeContainer.querySelector('canvas');
+      const img = qrcodeContainer.querySelector('img');
+      let dataUrl = '';
+
+      if (canvas) {
+        dataUrl = canvas.toDataURL('image/png');
+      } else if (img && img.src) {
+        dataUrl = img.src;
+      }
+
+      if (!dataUrl) {
+        showStatus('ไม่พบภาพ QR Code สำหรับดาวน์โหลด', 'warn');
+        return;
+      }
+
+      const link = document.createElement('a');
+      link.href = dataUrl;
+      link.download = 'qrcode.png';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showStatus('ดาวน์โหลด qrcode.png แล้ว', 'success');
+    }
+
+    /**
+     * คัดลอกข้อความในช่องกรอก
+     */
+    function copyInputText() {
+      const text = qrInput.value;
+      if (!text.trim()) {
+        showStatus('ยังไม่มีข้อความให้คัดลอก', 'warn');
+        return;
+      }
+
+      qrInput.select();
+      try {
+        document.execCommand('copy');
+        showStatus('คัดลอกข้อความแล้ว', 'success');
+      } catch (err) {
+        showStatus('คัดลอกไม่สำเร็จ', 'warn');
+      }
+    }
+
+    // ผูกอีเวนต์ให้สร้าง QR Code ทันทีเมื่อพิมพ์หรือเปลี่ยนตัวเลือก
+    qrInput.addEventListener('input', renderQRCode);
+    fgColor.addEventListener('input', renderQRCode);
+    sizeSelect.addEventListener('change', renderQRCode);
+    downloadBtn.addEventListener('click', downloadQRCode);
+    copyBtn.addEventListener('click', copyInputText);
+
+    clearBtn.addEventListener('click', () => {
+      qrInput.value = '';
+      renderQRCode();
+      qrInput.focus();
+      showStatus('ล้างข้อความแล้ว', 'info');
+    });
+
+    // สร้าง QR Code เริ่มต้นตอนเปิดหน้า
+    renderQRCode();
+  </script>
+</body>
+</html>
